@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Ants: Ultimate Sandbox & Mod Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #0c0805;
+      color: #f8fafc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #canvas-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #070403;
+    }
+    canvas {
+      border: 2px solid #92400e;
+      border-radius: 8px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.9);
+      cursor: crosshair;
+    }
+    #sidebar {
+      width: 400px;
+      background: #18100a;
+      border-left: 2px solid #92400e;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+    }
+    h1 { font-size: 15px; color: #facc15; text-align: center; letter-spacing: 0.5px; }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .res-box {
+      background: #261a10;
+      border: 1px solid #5c3a21;
+      border-radius: 6px;
+      padding: 4px;
+      text-align: center;
+    }
+    .res-label { font-size: 9px; color: #d6c5b3; font-weight: 700; text-transform: uppercase; }
+    .res-val { font-size: 13px; font-weight: 800; margin-top: 1px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
+    }
+    .tab-btn {
+      padding: 6px 2px;
+      font-size: 10px;
+      font-weight: 800;
+      background: #261a10;
+      border: 1px solid #5c3a21;
+      color: #cbd5e1;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab-btn.active { background: #b45309; color: #fff; border-color: #facc15; }
+    .tab-btn.mod-tab { border-color: #a855f7; color: #e9d5ff; }
+    .tab-btn.mod-tab.active { background: #7e22ce; border-color: #f0abfc; color: #fff; }
+    .panel { display: none; flex-direction: column; gap: 6px; }
+    .panel.active { display: flex; }
+    .card {
+      background: #22160d;
+      border: 1px solid #4a2e19;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .card h2 {
+      font-size: 11px;
+      color: #fbbf24;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      letter-spacing: 0.5px;
+    }
+    button.action-btn {
+      width: 100%;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      background: #382415;
+      color: #fff;
+      border: 1px solid #784b2a;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    button.action-btn:hover:not(:disabled) { background: #523621; border-color: #f59e0b; }
+    button.action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-active { background: #15803d !important; border-color: #4ade80 !important; }
+    .btn-mod-on { background: #6b21a8 !important; border-color: #e879f9 !important; }
+    .capture-btn {
+      background: #6d28d9 !important;
+      border-color: #c084fc !important;
+      animation: pulse 0.9s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .builder-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    select, input[type="text"], input[type="color"] {
+      background: #140d08;
+      color: #fff;
+      border: 1px solid #784b2a;
+      border-radius: 4px;
+      padding: 3px 5px;
+      font-size: 11px;
+    }
+    .stat-pill {
+      background: #140d08;
+      border: 1px solid #5c3a21;
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.45;
+      margin-bottom: 5px;
+    }
+    .hint { font-size: 10px; color: #a8998c; line-height: 1.35; }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-wrap">
+    <canvas id="game" width="840" height="640"></canvas>
+  </div>
+
+  <div id="sidebar">
+    <h1>🐜 POCKET ANTS: ULTIMATE SANDBOX</h1>
+
+    <div class="res-grid">
+      <div class="res-box"><div class="res-label">🍃 Leaves</div><div class="res-val" id="res-leaves" style="color:#4ade80;">120</div></div>
+      <div class="res-box"><div class="res-label">🍓 Food</div><div class="res-val" id="res-food" style="color:#fb7185;">100</div></div>
+      <div class="res-box"><div class="res-label">🍯 Honey</div><div class="res-val" id="res-honey" style="color:#f59e0b;">35</div></div>
+      <div class="res-box"><div class="res-label">🧬 Phero</div><div class="res-val" id="res-phero" style="color:#c084fc;">40</div></div>
+      <div class="res-box"><div class="res-label">💰 Cash</div><div class="res-val" id="res-cash" style="color:#facc15;">$180</div></div>
+      <div class="res-box"><div class="res-label">🐜 Colony</div><div class="res-val" id="res-ants" style="color:#38bdf8;">5 / 24</div></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-btn active" data-tab="tab-colony">Colony</div>
+      <div class="tab-btn" data-tab="tab-lab">Lab</div>
+      <div class="tab-btn" data-tab="tab-beast">🐾 Beast</div>
+      <div class="tab-btn" data-tab="tab-shop">Shop</div>
+      <div class="tab-btn" data-tab="tab-world">World</div>
+      <div class="tab-btn mod-tab" data-tab="tab-mods">⚡ MODS</div>
+    </div>
+
+    <!-- TAB 1: COLONY, SAVE/LOAD & APHID FARM -->
+    <div id="tab-colony" class="panel active">
+      <div class="card">
+        <h2>Actions, View & Save System</h2>
+        <button class="action-btn" id="btn-toggle-view">🌍 Switch to Underground Nest</button>
+        <button class="action-btn" id="btn-summon-army"><span>📣 Rally Army to Me</span><span id="army-count">0 Ready</span></button>
+        <button class="action-btn capture-btn" id="btn-capture" style="display:none;"><span>✨ CAPTURE CREATURE!</span><span>5 🧬</span></button>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-top:2px;">
+          <button class="action-btn" id="btn-save-game" style="justify-content:center;">💾 Save</button>
+          <button class="action-btn" id="btn-load-game" style="justify-content:center;">📂 Load</button>
+          <button class="action-btn" id="btn-export-code" style="justify-content:center;">📋 Code</button>
+        </div>
+        <div class="hint">Move: <b>WASD / Click</b> | Special Ability: <b>SPACE</b> | Mod Menu: <b>M</b></div>
+      </div>
+
+      <div class="card">
+        <h2>Diverse Ant Castes (Hatch)</h2>
+        <button class="action-btn" id="hatch-worker"><span>🐜 Worker Ant (Fast Gather)</span><span>10 🍓</span></button>
+        <button class="action-btn" id="hatch-soldier"><span>⚔️ Soldier Ant (Balanced)</span><span>20 🍓</span></button>
+        <button class="action-btn" id="hatch-acid"><span>🧪 Acid Spitter (Ranged)</span><span>25 🍓 + $10</span></button>
+        <button class="action-btn" id="hatch-tank"><span>🛡️ Bullet Ant Tank (Heavy)</span><span>35 🍓 + $15</span></button>
+        <button class="action-btn" id="hatch-medic"><span>💚 Royal Nurse (Heals Allies)</span><span>25 🍓 + $12</span></button>
+        <button class="action-btn" id="hatch-custom"><span id="lbl-hatch-custom">🧬 Hatch Custom Ant</span><span>20 🍓 + $10</span></button>
+      </div>
+
+      <div class="card">
+        <h2>Worker Priority & Aphid Farm</h2>
+        <button class="action-btn btn-active" id="task-all"><span>🔄 Gather All Foods, Leaves & Cash</span></button>
+        <button class="action-btn" id="task-leaves"><span>🍃 Prioritize Leaves</span></button>
+        <button class="action-btn" id="task-food"><span>🍓 Prioritize Food, Honey & Cash</span></button>
+        <div class="hint" id="aphid-status" style="margin-top:4px; color:#fde047;">🐛 Aphid Herd: 1/5 Escorted (+2 🍯 & +$4 every 5s)</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ANT LAB & CUSTOM CREATURE CREATOR -->
+    <div id="tab-lab" class="panel">
+      <div class="card">
+        <h2>🧬 Ant Creator (1,080+ Free Combos)</h2>
+        <div class="builder-row"><span>Caste Name:</span><input type="text" id="cust-name" value="Demon Samurai" maxlength="15" style="width:145px;"></div>
+        <div class="builder-row">
+          <span>Free Ant Skin (10):</span>
+          <select id="cust-skin" style="width:155px;">
+            <option value="default">Default Black Ant</option>
+            <option value="fire">🔥 Fire Ant Dungeon Skin</option>
+            <option value="termite">🪲 Termite Co-op Skin</option>
+            <option value="crab">🦀 Crab Boss Skin</option>
+            <option value="frog">🐸 Poison Frog Skin</option>
+            <option value="samurai">⚔️ Castle Samurai Skin</option>
+            <option value="alien">👽 Alien Invader Skin</option>
+            <option value="futuristic">🤖 Futuristic Cyber Skin</option>
+            <option value="demon" selected>😈 Hormiga Demoníaca</option>
+            <option value="ghost">👻 Ghost Mantis Skin</option>
+          </select>
+        </div>
+        <div class="builder-row"><span>Custom Tint:</span><input type="color" id="cust-color" value="#ef4444"></div>
+        <div class="builder-row">
+          <span>Mandibles (6):</span>
+          <select id="cust-mandible" style="width:155px;">
+            <option value="crusher">Crusher Jaws (+34 DMG)</option>
+            <option value="venom">Venom Fangs (+28 DMG)</option>
+            <option value="acid">Plasma Acid (Ranged +25)</option>
+            <option value="scythe">Mantis Scythes (+40 DMG)</option>
+            <option value="shock">Shock Mandibles (AoE +26)</option>
+            <option value="vampire">Leech Fangs (+24 + Heal)</option>
+          </select>
+        </div>
+        <div class="builder-row">
+          <span>Thorax (6):</span>
